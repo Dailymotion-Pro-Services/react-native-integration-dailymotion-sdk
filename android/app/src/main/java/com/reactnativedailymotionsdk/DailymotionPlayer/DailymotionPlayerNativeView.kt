@@ -68,11 +68,33 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
     private var dmPlayer: PlayerView? = null
     private var isPlayerCreationRequested: Boolean = false
     private var playerSetupRetries: Int = 0
+    private var activityWaitRetries: Int = 0
+
+    // Kept as a field so a pending retry can be cancelled when the view leaves the window.
+    private val retryLoadPlayer = Runnable { loadPlayerIfNeeded() }
 
     companion object {
         // The SDK gives up after its own setup timeout, which slow devices can hit on a cold WebView start.
         private const val MAX_PLAYER_SETUP_RETRIES = 2
         private const val PLAYER_SETUP_RETRY_DELAY_MS = 1000L
+        // How many times to wait for an activity before giving up (about 10s in total).
+        private const val MAX_ACTIVITY_WAIT_RETRIES = 10
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        loadPlayerIfNeeded()
+    }
+
+    override fun onDetachedFromWindow() {
+        // The player itself is not destroyed here: fullscreen and navigation can detach the view temporarily.
+        removeCallbacks(retryLoadPlayer)
+        super.onDetachedFromWindow()
+    }
+
+    private fun scheduleLoadRetry() {
+        removeCallbacks(retryLoadPlayer)
+        postDelayed(retryLoadPlayer, PLAYER_SETUP_RETRY_DELAY_MS)
     }
 
     private fun getReactContext(): ReactContext {
@@ -126,10 +148,17 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
 
     private fun loadThePlayer() {
         if (getReactContext().currentActivity == null) {
-            Log.e("--DailymotionPlayer--", "No current activity, cannot create the player yet")
             isPlayerCreationRequested = false
+            if (activityWaitRetries < MAX_ACTIVITY_WAIT_RETRIES && isAttachedToWindow) {
+                activityWaitRetries++
+                Log.w("--DailymotionPlayer--", "No current activity, retrying ($activityWaitRetries/$MAX_ACTIVITY_WAIT_RETRIES)")
+                scheduleLoadRetry()
+            } else {
+                Log.e("--DailymotionPlayer--", "No current activity, cannot create the player")
+            }
             return
         }
+        activityWaitRetries = 0
 
         val playerContainerView = findViewById<FrameLayout>(R.id.playerContainerView)
         createDailymotionPlayer(
@@ -170,7 +199,10 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
                     if (playerSetupRetries < MAX_PLAYER_SETUP_RETRIES && isAttachedToWindow) {
                         playerSetupRetries++
                         Log.w("--DailymotionPlayer--", "Retrying player setup ($playerSetupRetries/$MAX_PLAYER_SETUP_RETRIES)")
-                        postDelayed({ loadPlayerIfNeeded() }, PLAYER_SETUP_RETRY_DELAY_MS)
+                        scheduleLoadRetry()
+                    } else if (!isAttachedToWindow) {
+                        // Not a final failure: onAttachedToWindow() creates the player again.
+                        Log.w("--DailymotionPlayer--", "Setup failed while detached, waiting for re-attach")
                     } else {
                         sendEvent("onPlayerError", Arguments.createMap().apply {
                             putString("code", error.code)
@@ -182,6 +214,13 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
 
                 override fun onPlayerSetupSuccess(player: PlayerView) {
                     playerSetupRetries = 0
+                    if (!isAttachedToWindow) {
+                        // The view was removed while the player was being set up: drop the player.
+                        Log.w("--DailymotionPlayer--", "View detached during setup, destroying the new player")
+                        isPlayerCreationRequested = false
+                        player.destroy()
+                        return
+                    }
                     val lp = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
                     dmPlayer = player
                     playerContainerView.addView(dmPlayer, lp)
@@ -488,6 +527,9 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
     }
 
     fun setPlayerId(playerId: String) {
+        if (playerId != this.playerId) {
+            playerSetupRetries = 0
+        }
         this.playerId = playerId
         Log.d("--DailymotionPlayer--", "Set player id ${this.playerId}")
     }
@@ -590,7 +632,7 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
     }
 
     fun runTheVideo() {
-        dmPlayer!!.loadContent(videoId=videoId, playlistId=playlistId, startTime=playerParameters.startTime)
+        dmPlayer?.loadContent(videoId=videoId, playlistId=playlistId, startTime=playerParameters.startTime)
     }
 
     fun loadContent(videoId: String, playlistId: String?, startTime: Double) {

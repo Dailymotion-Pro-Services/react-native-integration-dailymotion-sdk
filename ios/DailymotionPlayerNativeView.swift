@@ -8,10 +8,19 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
   // MARK: Properties
   weak var parentViewController: UIViewController?
   var playerView: DMPlayerView?
+  private var isPlayerCreationRequested = false
+  private var isPlayerCreationScheduled = false
+  private var playerSetupRetries = 0
+  // The SDK can fail setup on a cold WebView start: retry a few times before reporting the error.
+  private let maxPlayerSetupRetries = 2
+  private let playerSetupRetryDelay: TimeInterval = 1.0
   
   // MARK: React Props & Methods
   @objc var playerId = "" {
     didSet {
+      if playerId != oldValue {
+        playerSetupRetries = 0
+      }
       updateViewIfNeeded()
     }
   }
@@ -161,9 +170,6 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
   // MARK: Initialization
   override init(frame: CGRect) {
     super.init(frame: frame)
-    Task {
-      initPlayer()
-    }
   }
   
   required init?(coder aDecoder: NSCoder) {
@@ -172,9 +178,10 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
   
   // MARK: Player Initialization
   func initPlayer() {
-      if videoId.isEmpty || playerId.isEmpty {
+      if videoId.isEmpty || playerId.isEmpty || isPlayerCreationRequested || playerView != nil {
         return
       }
+      isPlayerCreationRequested = true
     
       // Using Dailymotion singleton instance in order to create the player
       // In order to get all the functionalities like fullscreen, ad support and open url pass and implement player delegate to the initialisation as bellow or after initialisation using playerView.playerDelegate = self
@@ -195,14 +202,35 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
           guard let self = self else {
             return
           }
+          self.isPlayerCreationRequested = false
           // Checking first if the createPlayer returned an error
           if let error = error {
             self.handlePlayerError(error: error)
+            if self.playerSetupRetries < self.maxPlayerSetupRetries && self.window != nil {
+              self.playerSetupRetries += 1
+              print("--Retrying player setup (\(self.playerSetupRetries)/\(self.maxPlayerSetupRetries))")
+              DispatchQueue.main.asyncAfter(deadline: .now() + self.playerSetupRetryDelay) { [weak self] in
+                // If the view left the window meanwhile, didMoveToWindow() creates the player later.
+                guard let self = self, self.window != nil else { return }
+                self.initPlayer()
+              }
+            } else if self.window == nil {
+              // Not a final failure: didMoveToWindow() creates the player again.
+              print("--Setup failed while off-window, waiting for didMoveToWindow")
+            } else {
+              self.sendEvent("playerDidFailWithError", ["error": error.localizedDescription])
+            }
           } else {
+            self.playerSetupRetries = 0
             // Since playerView is optional because of a possible error it must be unwrapped first
             if let playerView = playerView {
-                // Add the Player View to view hierarchy
-                self.addPlayerView(playerView: playerView)
+              guard self.window != nil else {
+                // The view was removed while the player was being set up: drop the player.
+                print("--View removed during setup, dropping the new player")
+                return
+              }
+              // Add the Player View to view hierarchy
+              self.addPlayerView(playerView: playerView)
             }
           }
       }
@@ -220,6 +248,17 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     var defaultFullscreenOrientation: DMPlayerFullscreenOrientation = .landscapeLeft
     var allowPIP = true
     var allowIDFA = true
+    var customConfig: [String: String] = [:]
+
+    if let customConfigValue = playerParameters["customConfig"] as? [String: Any] {
+      for (key, value) in customConfigValue {
+        if let stringValue = value as? String {
+          customConfig[key] = stringValue
+        } else {
+          print("--Skipping customConfig key '\(key)' because its value is not a string")
+        }
+      }
+    }
     
     if let startTimeValue = playerParameters["startTime"] as? NSNumber {
         startTime = TimeInterval(truncating: startTimeValue)
@@ -257,6 +296,7 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     }
     
     return DMPlayerParameters(
+        customConfig: customConfig,
         scaleMode: scaleMode,
         startTime: startTime,
         loop: loop,
@@ -284,11 +324,24 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     print("--Player view added", self.playerView!)
   }
   
+  /// Props arrive one didSet at a time: coalesce them into a single creation on the next
+  /// main-queue pass, so the player is created once, with all props set.
   private func updateViewIfNeeded() {
-    if !videoId.isEmpty && !playerId.isEmpty {
-      Task {
-        initPlayer()
-      }
+    guard !isPlayerCreationScheduled, playerView == nil, !videoId.isEmpty, !playerId.isEmpty else {
+      return
+    }
+    isPlayerCreationScheduled = true
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self else { return }
+      self.isPlayerCreationScheduled = false
+      self.initPlayer()
+    }
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window != nil {
+      updateViewIfNeeded()
     }
   }
   
