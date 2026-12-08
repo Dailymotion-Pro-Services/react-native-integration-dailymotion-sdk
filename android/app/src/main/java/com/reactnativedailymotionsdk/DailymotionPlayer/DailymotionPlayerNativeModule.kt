@@ -1,9 +1,11 @@
 package com.reactnativedailymotionsdk.DailymotionPlayer
 
+import android.util.Log
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
-import com.facebook.react.uimanager.UIManagerModule
+import com.facebook.react.bridge.UiThreadUtil
+import com.facebook.react.uimanager.UIManagerHelper
 
 class DailymotionPlayerNativeModule(reactContext: ReactApplicationContext?) :
     ReactContextBaseJavaModule(reactContext) {
@@ -12,10 +14,20 @@ class DailymotionPlayerNativeModule(reactContext: ReactApplicationContext?) :
     }
 
     private fun withPlayerView(reactTag: Int, action: (DailymotionPlayerNativeView) -> Unit) {
-        val uiManager = reactApplicationContext.getNativeModule(UIManagerModule::class.java)
-        uiManager?.addUIBlock { nativeViewHierarchyManager ->
-            val playerView = nativeViewHierarchyManager.resolveView(reactTag) as DailymotionPlayerNativeView
-            action(playerView)
+        // Works on both Fabric (New Architecture) and Paper: resolve the view on the UI thread.
+        UiThreadUtil.runOnUiThread {
+            val uiManager = UIManagerHelper.getUIManagerForReactTag(reactApplicationContext, reactTag)
+            val playerView = try {
+                uiManager?.resolveView(reactTag) as? DailymotionPlayerNativeView
+            } catch (e: Exception) {
+                Log.w("--DailymotionPlayer--", "Unable to resolve view for tag $reactTag", e)
+                null
+            }
+            if (playerView != null) {
+                action(playerView)
+            } else {
+                Log.w("--DailymotionPlayer--", "No DailymotionPlayerNativeView found for tag $reactTag")
+            }
         }
     }
 

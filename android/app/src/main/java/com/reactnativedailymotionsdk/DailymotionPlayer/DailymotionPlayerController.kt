@@ -3,7 +3,6 @@ package com.reactnativedailymotionsdk.DailymotionPlayer
 import android.view.View
 import android.widget.FrameLayout
 import com.facebook.react.bridge.ReadableMap
-import com.facebook.react.common.MapBuilder
 import com.facebook.react.uimanager.SimpleViewManager
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.annotations.ReactProp
@@ -38,10 +37,14 @@ class DailymotionPlayerController : SimpleViewManager<View>() {
         view.setPlayerParameters(parameters)
     }
 
+    override fun onAfterUpdateTransaction(view: View) {
+        super.onAfterUpdateTransaction(view)
+        (view as? DailymotionPlayerNativeView)?.loadPlayerIfNeeded()
+    }
+
     override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> {
-        return MapBuilder.of<String, Any>(
-            DailymotionEvent.EVENT_NAME,
-            MapBuilder.of("registrationName", "onEvent")
+        return mapOf(
+            DailymotionEvent.EVENT_NAME to mapOf("registrationName" to "onEvent")
         )
     }
 }

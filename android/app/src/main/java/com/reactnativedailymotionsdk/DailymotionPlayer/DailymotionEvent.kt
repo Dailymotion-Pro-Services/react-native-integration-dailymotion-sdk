@@ -1,23 +1,22 @@
 package com.reactnativedailymotionsdk.DailymotionPlayer
 
-import com.facebook.react.uimanager.events.Event
 import com.facebook.react.bridge.WritableMap
-import com.facebook.react.uimanager.events.RCTModernEventEmitter
+import com.facebook.react.uimanager.events.Event
 
 class DailymotionEvent(
+    surfaceId: Int,
     viewId: Int,
     private val eventData: WritableMap
-) : Event<DailymotionEvent>(viewId) {
+) : Event<DailymotionEvent>(surfaceId, viewId) {
 
     companion object {
         const val EVENT_NAME = "onEvent"
     }
 
-    override fun getEventName(): String {
-        return EVENT_NAME
-    }
+    override fun getEventName(): String = EVENT_NAME
 
-    override fun dispatchModern(rctModernEventEmitter: RCTModernEventEmitter) {
-        rctModernEventEmitter.receiveEvent(viewTag, eventName, eventData)
-    }
+    // Events can be emitted many times per second (e.g. progress) and must not be coalesced away.
+    override fun canCoalesce(): Boolean = false
+
+    override fun getEventData(): WritableMap = eventData
 }

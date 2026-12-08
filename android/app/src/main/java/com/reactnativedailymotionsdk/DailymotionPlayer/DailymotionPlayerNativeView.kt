@@ -44,11 +44,13 @@ class PlayerParametersBuilder {
         this.defaultFullscreenOrientation = orientation
     }
 
+    // SDK 2.x dropped the `mute` player parameter: it is applied with setVolume() once the player is ready.
+    fun isMuted(): Boolean = mute
+
     fun build(): PlayerParameters {
         return PlayerParameters(
             customConfig = customConfig,
             scaleMode = scaleMode,
-            mute = mute,
             startTime = startTime,
             loop = loop,
             allowAAID = allowAAID,
@@ -62,7 +64,16 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
     private var videoId: String = ""
     private var playlistId: String = ""
     private var playerParameters: PlayerParameters = PlayerParametersBuilder().build()
+    private var initialMute: Boolean = false
     private var dmPlayer: PlayerView? = null
+    private var isPlayerCreationRequested: Boolean = false
+    private var playerSetupRetries: Int = 0
+
+    companion object {
+        // The SDK gives up after its own setup timeout, which slow devices can hit on a cold WebView start.
+        private const val MAX_PLAYER_SETUP_RETRIES = 2
+        private const val PLAYER_SETUP_RETRY_DELAY_MS = 1000L
+    }
 
     private fun getReactContext(): ReactContext {
         return context as ReactContext
@@ -87,7 +98,7 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
                 if (data != null) {
                     eventData.merge(data)
                 }
-                eventDispatcher.dispatchEvent(DailymotionEvent(id, eventData))
+                eventDispatcher.dispatchEvent(DailymotionEvent(UIManagerHelper.getSurfaceId(this), id, eventData))
             } else {
                 Log.w("--DailymotionPlayer--", "EventDispatcher is null, skipping event: $eventName")
             }
@@ -113,34 +124,22 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
         this.layout(left, top, right, bottom)
     }
 
-    private fun loadThePlayer(): Any {
-        val currentActivity = getReactContext().currentActivity
-
-        if (currentActivity != null) {
-
-            // Create and configure the Dailymotion PlayerView
-            val playerView = PlayerView(getReactContext())
-
-            val playerContainerView = findViewById<View>(R.id.playerContainerView) as FrameLayout
-
-            if (playerContainerView.layoutParams != null) {
-                playerView.layoutParams = playerContainerView.layoutParams
-            } else {
-                Log.e("--DailymotionPlayer--", "No playerContainerView found")
-            }
-
-            return createDailymotionPlayer(
-                context,
-                playerId = playerId,
-                videoId = videoId,
-                playlistId = playlistId,
-                playerParameters = playerParameters,
-                playerContainerView = playerContainerView
-            )
+    private fun loadThePlayer() {
+        if (getReactContext().currentActivity == null) {
+            Log.e("--DailymotionPlayer--", "No current activity, cannot create the player yet")
+            isPlayerCreationRequested = false
+            return
         }
-        Log.e("--DailymotionPlayer--", "Container null")
 
-        return View(context) as PlayerView
+        val playerContainerView = findViewById<FrameLayout>(R.id.playerContainerView)
+        createDailymotionPlayer(
+            context,
+            playerId = playerId,
+            videoId = videoId,
+            playlistId = playlistId,
+            playerParameters = playerParameters,
+            playerContainerView = playerContainerView
+        )
     }
 
     private fun createDailymotionPlayer(
@@ -163,13 +162,26 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
             playerSetupListener =
             object : Dailymotion.PlayerSetupListener {
                 override fun onPlayerSetupFailed(error: PlayerError) {
+                    isPlayerCreationRequested = false
                     Log.e(
                         "--DailymotionPlayer--",
                         "Error while creating Dailymotion player: ${error.message}"
                     )
+                    if (playerSetupRetries < MAX_PLAYER_SETUP_RETRIES && isAttachedToWindow) {
+                        playerSetupRetries++
+                        Log.w("--DailymotionPlayer--", "Retrying player setup ($playerSetupRetries/$MAX_PLAYER_SETUP_RETRIES)")
+                        postDelayed({ loadPlayerIfNeeded() }, PLAYER_SETUP_RETRY_DELAY_MS)
+                    } else {
+                        sendEvent("onPlayerError", Arguments.createMap().apply {
+                            putString("code", error.code)
+                            putString("message", error.message)
+                            putString("title", error.title)
+                        })
+                    }
                 }
 
                 override fun onPlayerSetupSuccess(player: PlayerView) {
+                    playerSetupRetries = 0
                     val lp = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
                     dmPlayer = player
                     playerContainerView.addView(dmPlayer, lp)
@@ -178,6 +190,9 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
                         "--DailymotionPlayer--",
                         "Added Dailymotion player $dmPlayer to view hierarchy"
                     )
+                    if (initialMute) {
+                        player.setVolume(0.0)
+                    }
                     runTheVideo()
                 }
             },
@@ -195,7 +210,7 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
                 }
 
                 override fun onPlayerError(playerView: PlayerView, error: PlayerError) {
-                    super.onPlayerStart(playerView)
+                    super.onPlayerError(playerView, error)
                     sendEvent("onPlayerError", Arguments.createMap().apply {
                         putString("code", error.code)
                         putString("message", error.message)
@@ -223,12 +238,12 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
 
                 override fun onPlayerVolumeChange(
                     playerView: PlayerView,
-                    volume: Long,
+                    volume: Double,
                     muted: Boolean
                 ) {
                     super.onPlayerVolumeChange(playerView, volume, muted)
                     val data = Arguments.createMap().apply {
-                        putDouble("volume", volume.toDouble())
+                        putDouble("volume", volume)
                         putBoolean("muted", muted)
                     }
                     sendEvent("onPlayerVolumeChange", data)
@@ -440,7 +455,15 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
                         putInt("skipOffset", adLoaded.skipOffset)
                         putBoolean("skippable", adLoaded.skippable)
                         putBoolean("autoplay", adLoaded.autoplay)
-                        putArray("verificationScripts", Arguments.fromList(adLoaded.verificationScripts))
+                        putArray("verificationScripts", Arguments.createArray().apply {
+                            adLoaded.verificationScripts?.forEach { script ->
+                                pushMap(Arguments.createMap().apply {
+                                    putString("resource", script.resource)
+                                    putString("vendor", script.vendor)
+                                    putString("parameters", script.parameters)
+                                })
+                            }
+                        })
                     }
                     sendEvent("onAdLoaded", data)
                 }
@@ -467,6 +490,18 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
     fun setPlayerId(playerId: String) {
         this.playerId = playerId
         Log.d("--DailymotionPlayer--", "Set player id ${this.playerId}")
+    }
+
+    /**
+     * Called once all props of an update are applied (see DailymotionPlayerController.onAfterUpdateTransaction),
+     * so the player is created with the final playerId, videoId, playlistId and playerParameters,
+     * whatever order the props were set in.
+     */
+    fun loadPlayerIfNeeded() {
+        if (isPlayerCreationRequested || dmPlayer != null || playerId.isEmpty()) {
+            return
+        }
+        isPlayerCreationRequested = true
         loadThePlayer()
     }
 
@@ -487,11 +522,12 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
             when (val key = iterator.nextKey()) {
                 "customConfig" -> {
                     val customConfig = mutableMapOf<String, String>()
-                    val keySetIterator = parameters.keySetIterator()
-                    while (keySetIterator.hasNextKey()) {
+                    val configMap = if (parameters.getType(key) == ReadableType.Map) parameters.getMap(key) else null
+                    val keySetIterator = configMap?.keySetIterator()
+                    while (configMap != null && keySetIterator != null && keySetIterator.hasNextKey()) {
                         val keyValue = keySetIterator.nextKey()
-                        if (parameters.getType(keyValue) == ReadableType.String) {
-                            customConfig[keyValue] = parameters.getString(keyValue) ?: ""
+                        if (configMap.getType(keyValue) == ReadableType.String) {
+                            customConfig[keyValue] = configMap.getString(keyValue) ?: ""
                         } else {
                             Log.w("--DailymotionPlayer--", "Skipping key '$keyValue' because its value is not a string")
                         }
@@ -544,10 +580,12 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
                         builder.setDefaultFullscreenOrientation(orientation)
                     }
                 }
+                "allowPIP", "allowIDFA" -> Unit // iOS only
                 else -> Log.w("--DailymotionPlayer--", "Unknown parameter: $key")
             }
         }
         playerParameters = builder.build()
+        initialMute = builder.isMuted()
         Log.d("--DailymotionPlayer--", "Set player parameters: $playerParameters")
     }
 
@@ -591,7 +629,8 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
     }
 
     fun setMute(mute: Boolean) {
-        dmPlayer?.setMute(mute)
+        // SDK 2.x removed setMute(): mute/unmute through the player volume (0.0 - 1.0).
+        dmPlayer?.setVolume(if (mute) 0.0 else 1.0)
     }
 
 //    fun setCustomConfig(customConfig: Map<String, String>) {}

@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useImperativeHandle, useRef } from 'react';
 import { findNodeHandle, NativeModules, NativeSyntheticEvent, requireNativeComponent, StyleProp, ViewStyle } from 'react-native';
 
 type FullscreenOrientation = 'landscapeLeft' | 'landscapeRight' | 'portrait' | 'upsideDown';

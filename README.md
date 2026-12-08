@@ -40,11 +40,17 @@
    android {
     // ... (other existing code)
 
+    compileOptions {
+        // Required by the Dailymotion Player SDK 2.x
+        coreLibraryDesugaringEnabled true
+    }
+
     dependencies {
         // ... (other existing dependencies)
 
-        implementation 'com.dailymotion.player.android:sdk:1.2.4'
-        implementation 'com.dailymotion.player.android:ads:1.2.4'
+        implementation 'com.dailymotion.player.android:sdk:2.2.0'
+        implementation 'com.dailymotion.player.android:ads:2.2.0'
+        coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     }
    }
 
@@ -54,7 +60,7 @@
 
    In the added code, we configured the dependency resolution management in `settings.gradle` to include the DailyMotion Maven repository. This allows your project to resolve dependencies from the specified Maven repository.
 
-   In the `build.gradle` file, we added the DailyMotion SDK dependencies to the `implementation` section. This includes the main SDK (`com.dailymotion.player.android:sdk:1.2.1`) and the ads module (`com.dailymotion.player.android:ads:1.2.2`).
+   In the `build.gradle` file, we added the DailyMotion SDK dependencies to the `implementation` section. This includes the main SDK (`com.dailymotion.player.android:sdk:2.2.0`) and the ads module (`com.dailymotion.player.android:ads:2.2.0`). SDK 2.x also requires core library desugaring.
 
    These steps are necessary for integrating the DailyMotion SDK into your React Native Android project.
 
@@ -471,7 +477,7 @@ class DailymotionPlayerNativeView:  UIView, DMVideoDelegate, DMAdDelegate {
 
   func initPlayer(with parameters: DMPlayerParameters? = nil) async {
     do {
-      let playerView = try await Dailymotion.createPlayer(playerId: playerId, videoId: videoId, playerParameters: (parameters ?? DMPlayerParameters(mute: false, defaultFullscreenOrientation: .portrait))!, playerDelegate: self, videoDelegate: self, adDelegate: self, logLevels: [.all])
+      let playerView = try await Dailymotion.createPlayer(playerId: playerId, videoId: videoId, playerParameters: (parameters ?? DMPlayerParameters(defaultFullscreenOrientation: .portrait))!, playerDelegate: self, videoDelegate: self, adDelegate: self, logLevels: [.all])
       addPlayerView(playerView: playerView)
     } catch {
       handlePlayerError(error: error)

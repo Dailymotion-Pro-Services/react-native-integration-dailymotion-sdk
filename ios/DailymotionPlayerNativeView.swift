@@ -79,7 +79,8 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
   }
 
   @objc func setMute(_ mute: Bool) {
-    self.playerView?.setMute(mute: mute)
+    // SDK 1.6 removed setMute(mute:): mute/unmute through the player volume (0.0 - 1.0).
+    self.playerView?.setVolume(mute ? 0.0 : 1.0)
   }
 
   @objc func setPlaybackSpeed(_ speed: Double) {
@@ -207,18 +208,18 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
       }
   }
 
+  // SDK 1.6 dropped the `mute` player parameter: it is applied with setVolume() once the player is ready.
+  private var initialMute: Bool {
+    return (playerParameters["mute"] as? Bool) ?? false
+  }
+
   private func buildPlayerParameters() -> DMPlayerParameters {
-    var mute = false
     var startTime: TimeInterval = 0
     var loop = false
     var scaleMode: DMPlayerParameters.ScaleMode = .fit
     var defaultFullscreenOrientation: DMPlayerFullscreenOrientation = .landscapeLeft
     var allowPIP = true
     var allowIDFA = true
-    
-    if let muteValue = playerParameters["mute"] as? Bool {
-        mute = muteValue
-    }
     
     if let startTimeValue = playerParameters["startTime"] as? NSNumber {
         startTime = TimeInterval(truncating: startTimeValue)
@@ -257,7 +258,6 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     
     return DMPlayerParameters(
         scaleMode: scaleMode,
-        mute: mute,
         startTime: startTime,
         loop: loop,
         allowIDFA: allowIDFA,
@@ -278,6 +278,9 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
       playerView.widthAnchor.constraint(equalToConstant: self.bounds.size.width),
       playerView.heightAnchor.constraint(equalToConstant: self.bounds.size.height),
     ])
+    if initialMute {
+      playerView.setVolume(0.0)
+    }
     print("--Player view added", self.playerView!)
   }
   

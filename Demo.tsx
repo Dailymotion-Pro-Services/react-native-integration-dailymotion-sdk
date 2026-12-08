@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Button,
   Platform,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   Text,
@@ -10,17 +9,13 @@ import {
   View
 } from 'react-native';
 
-import { Colors } from 'react-native/Libraries/NewAppScreen';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import DailymotionPlayerComponent, { DailymotionPlayerRef } from './DailyMotionPlayer';
 
-function Demo(): JSX.Element {
+function Demo(): React.JSX.Element {
   const isDarkMode = useColorScheme() === 'dark';
 
   const playerRef = React.useRef<DailymotionPlayerRef>(null);
-
-  const backgroundStyle = {
-    backgroundColor: isDarkMode ? Colors.darker : Colors.lighter,
-  };
 
   return (
     <SafeAreaView
@@ -28,10 +23,7 @@ function Demo(): JSX.Element {
         display: 'flex',
         height: '100%',
       }}>
-      <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={backgroundStyle.backgroundColor}
-      />
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
       <ScrollView>
         <View style={{ paddingVertical: 10 }}>
           <Text style={{ textAlign: 'center' }}>
