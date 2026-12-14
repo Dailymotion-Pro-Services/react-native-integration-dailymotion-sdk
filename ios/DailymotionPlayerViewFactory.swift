@@ -25,12 +25,28 @@ class DailymotionPlayerViewFactory: RCTViewManager {
     argument: Any?
   ) {
     DispatchQueue.main.async {
-      guard let view = self.viewRegistry_DEPRECATED?.view(forReactTag: reactTag) else {
+      guard let rawView = self.viewRegistry_DEPRECATED?.view(forReactTag: reactTag) else {
         print("Error: View not found")
         return
       }
+      // Under Fabric, a legacy (non-codegen) component is hosted inside an
+      // RCTLegacyViewManagerInteropComponentView wrapper; the registry returns that
+      // wrapper, not our view, so unwrap it via paperView() before invoking commands.
+      // Called dynamically (rather than importing the ObjC header into the Swift
+      // bridging header) since that header pulls in Fabric C++ dependencies that
+      // don't resolve through the bridging-header module map.
+      let paperViewSelector = Selector(("paperView"))
+      let view: UIView
+      if rawView.responds(to: paperViewSelector),
+         let unwrapped = rawView.perform(paperViewSelector)?.takeUnretainedValue() as? UIView {
+        view = unwrapped
+      } else {
+        view = rawView
+      }
       if let view = view as? DailymotionPlayerNativeView {
         view.invokeMethod(methodName, with: argument)
+      } else {
+        print("Error: View not found")
       }
     }
   }
