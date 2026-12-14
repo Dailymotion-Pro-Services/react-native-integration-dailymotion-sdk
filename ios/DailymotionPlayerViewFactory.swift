@@ -5,7 +5,11 @@ import SwiftUI
 class DailymotionPlayerViewFactory: RCTViewManager {
 
   // Injected by React Native; resolves views on both the New Architecture and the legacy bridge.
-  @objc var viewRegistry_DEPRECATED: RCTViewRegistry!
+  private var _viewRegistry_DEPRECATED: RCTViewRegistry!
+  @objc override var viewRegistry_DEPRECATED: RCTViewRegistry! {
+    get { _viewRegistry_DEPRECATED }
+    set { _viewRegistry_DEPRECATED = newValue }
+  }
   
   override static func requiresMainQueueSetup() -> Bool {
     return true
