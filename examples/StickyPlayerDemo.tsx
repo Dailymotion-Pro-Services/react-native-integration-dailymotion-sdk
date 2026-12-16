@@ -17,6 +17,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import {
   SafeAreaProvider,
   useSafeAreaInsets,
@@ -56,7 +57,7 @@ function PlayerDemo() {
   const inlinePlayerHeight = screenWidth / ASPECT_RATIO;
 
   // Scroll tracking for inline player positioning
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const scrollY = useSharedValue(0);
 
   // Sticky player drag position

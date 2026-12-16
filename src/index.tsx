@@ -146,7 +146,7 @@ const DailymotionPlayerView = ({
       ref={(node) => {
         internalRef.current = node;
         if (node != null) {
-          reactTagRef.current = findNodeHandle(node);
+          reactTagRef.current = findNodeHandle(node) ?? null;
         }
       }}
       playerId={playerId}

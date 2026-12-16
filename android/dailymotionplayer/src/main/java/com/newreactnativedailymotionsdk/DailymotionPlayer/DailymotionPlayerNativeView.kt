@@ -117,7 +117,7 @@ class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(co
                 eventData.putString("event", eventName)
                 eventData.putInt("target", id)
                 data?.let { eventData.merge(it) }
-                eventDispatcher.dispatchEvent(DailymotionEvent(id, eventData))
+                eventDispatcher.dispatchEvent(DailymotionEvent(UIManagerHelper.getSurfaceId(this), id, eventData))
             } else {
                 Log.w(TAG, "EventDispatcher is null, skipping event: $eventName")
             }

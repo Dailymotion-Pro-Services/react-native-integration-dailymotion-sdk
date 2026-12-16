@@ -10,10 +10,18 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
 
   var playerView: DMPlayerView?
   private var playerInitialized = false
+  private var isCreatingPlayer = false
+  private var playerSetupRetries = 0
+  // The SDK can fail setup on a cold WebView start: retry a few times before reporting the error.
+  private let maxPlayerSetupRetries = 2
+  private let playerSetupRetryDelay: TimeInterval = 1.0
 
   // MARK: React Props & Methods
   @objc var playerId = "" {
     didSet {
+      if playerId != oldValue {
+        playerSetupRetries = 0
+      }
       updateViewIfNeeded()
     }
   }
@@ -80,6 +88,7 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
   }
 
   @objc func setMute(_ mute: Bool) {
+    // SDK 1.6 removed setMute(mute:): mute/unmute through the player volume (0.0 - 1.0).
     self.playerView?.setVolume(mute ? 0.0 : 1.0)
   }
 
@@ -183,6 +192,7 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     guard let tag = reactTag else { return }
     if window != nil {
       DailymotionPlayerNativeView.viewRegistry[tag] = self
+      retryPlayerIfNeeded()
     } else {
       DailymotionPlayerNativeView.viewRegistry.removeValue(forKey: tag)
     }
@@ -190,10 +200,10 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
 
   // MARK: Player Initialization
   func initPlayer() {
-    if playerInitialized { return }
+    if playerInitialized || isCreatingPlayer { return }
     if videoId.isEmpty || playerId.isEmpty { return }
 
-    playerInitialized = true
+    isCreatingPlayer = true
     print("[DM] Creating player — playerId: \(playerId), videoId: \(videoId)")
 
     let playerId = self.playerId
@@ -214,9 +224,31 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
         ) { [weak self] playerView, error in
           defer { semaphore.signal() }
           guard let self = self else { return }
+          self.isCreatingPlayer = false
           if let error = error {
             self.handlePlayerError(error: error)
+            if self.playerSetupRetries < self.maxPlayerSetupRetries && self.window != nil {
+              self.playerSetupRetries += 1
+              print("[DM] Retrying player setup (\(self.playerSetupRetries)/\(self.maxPlayerSetupRetries))")
+              DispatchQueue.main.asyncAfter(deadline: .now() + self.playerSetupRetryDelay) { [weak self] in
+                // If the view left the window meanwhile, didMoveToWindow() creates the player later.
+                guard let self = self, self.window != nil else { return }
+                self.initPlayer()
+              }
+            } else if self.window == nil {
+              // Not a final failure: didMoveToWindow() creates the player again.
+              print("[DM] Setup failed while off-window, waiting for didMoveToWindow")
+            } else {
+              self.sendEvent("playerDidFailWithError", ["error": error.localizedDescription])
+            }
           } else if let playerView = playerView {
+            self.playerSetupRetries = 0
+            guard self.window != nil else {
+              // The view was removed while the player was being set up: drop the player.
+              print("[DM] View removed during setup, dropping the new player")
+              return
+            }
+            self.playerInitialized = true
             DispatchQueue.main.async {
               self.addPlayerView(playerView: playerView)
             }
@@ -227,6 +259,11 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     }
   }
 
+  // SDK 1.6 dropped the `mute` player parameter: it is applied with setVolume() once the player is ready.
+  private var initialMute: Bool {
+    return (playerParameters["mute"] as? Bool) ?? false
+  }
+
   private func buildPlayerParameters() -> DMPlayerParameters {
     var startTime: TimeInterval = 0
     var loop = false
@@ -234,6 +271,17 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     var defaultFullscreenOrientation: DMPlayerFullscreenOrientation = .landscapeLeft
     var allowPIP = true
     var allowIDFA = true
+    var customConfig: [String: String] = [:]
+
+    if let customConfigValue = playerParameters["customConfig"] as? [String: Any] {
+      for (key, value) in customConfigValue {
+        if let stringValue = value as? String {
+          customConfig[key] = stringValue
+        } else {
+          print("[DM] Skipping customConfig key '\(key)' because its value is not a string")
+        }
+      }
+    }
 
     if let v = playerParameters["startTime"] as? NSNumber { startTime = TimeInterval(truncating: v) }
     if let v = playerParameters["loop"] as? Bool { loop = v }
@@ -253,6 +301,7 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     if let v = playerParameters["allowPIP"] as? Bool { allowPIP = v }
 
     return DMPlayerParameters(
+      customConfig: customConfig,
       scaleMode: scaleMode,
       startTime: startTime,
       loop: loop,
@@ -268,7 +317,7 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
     playerView.translatesAutoresizingMaskIntoConstraints = true
     self.addSubview(playerView)
     playerView.frame = self.bounds
-    if let mute = self.playerParameters["mute"] as? Bool, mute {
+    if initialMute {
       playerView.setVolume(0.0)
     }
     print("[DM] Player view added")
@@ -282,6 +331,14 @@ class DailymotionPlayerNativeView: UIView, DMVideoDelegate, DMAdDelegate {
   private func updateViewIfNeeded() {
     if !playerInitialized && !videoId.isEmpty && !playerId.isEmpty {
       Task { initPlayer() }
+    }
+  }
+
+  // Retry is bounded (maxPlayerSetupRetries) while the view is on-window; when it leaves
+  // mid-retry, initPlayer() is re-entered here on reattach instead of being lost.
+  private func retryPlayerIfNeeded() {
+    if !playerInitialized && !isCreatingPlayer && !videoId.isEmpty && !playerId.isEmpty {
+      initPlayer()
     }
   }
 
