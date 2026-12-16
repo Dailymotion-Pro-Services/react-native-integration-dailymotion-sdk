@@ -1,26 +1,60 @@
 {
-  "name": "ReactNativeDailymotionSDK",
-  "version": "0.0.1",
-  "private": true,
+  "name": "react-native-dailymotion-sdk",
+  "version": "1.0.4",
+  "description": "React Native native UI component wrapping the Dailymotion Player SDK (Android + iOS)",
+  "main": "src/index.tsx",
+  "module": "src/index.tsx",
+  "types": "src/index.tsx",
+  "expo": "./plugin/build/index.js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dailymotion-Pro-Services/react-native-integration-dailymotion-sdk.git"
+  },
+  "files": [
+    "src",
+    "app.plugin.js",
+    "plugin/build",
+    "android/dailymotionplayer/src",
+    "android/dailymotionplayer/build.gradle",
+    "ios/DailymotionPlayerNativeView.swift",
+    "ios/DailymotionPlayerViewFactory.swift",
+    "ios/DailymotionPlayerViewFactory.m",
+    "ios/DailymotionPlayerBridge.h",
+    "DailymotionPlayer.podspec",
+    "react-native.config.js"
+  ],
+  "keywords": [
+    "react-native",
+    "dailymotion",
+    "player",
+    "video",
+    "android",
+    "ios"
+  ],
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",
-    "test": "jest"
+    "test": "jest",
+    "build:plugin": "tsc -p plugin/tsconfig.json"
   },
-  "dependencies": {
-    "@react-navigation/native": "^7.5.3",
-    "@react-navigation/native-stack": "^7.21.2",
-    "react": "19.3.0",
-    "react-native": "0.88.2",
-    "react-native-safe-area-context": "^5.11.1",
-    "react-native-screens": "^4.31.0"
+  "peerDependencies": {
+    "@expo/config-plugins": ">=7.0.0",
+    "react": "*",
+    "react-native": "*"
+  },
+  "peerDependenciesMeta": {
+    "@expo/config-plugins": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
+    "@expo/config-plugins": "^8.0.11",
     "@react-native-community/cli": "20.2.0",
     "@react-native-community/cli-platform-android": "20.2.0",
     "@react-native-community/cli-platform-ios": "20.2.0",
@@ -35,6 +69,9 @@
     "eslint": "^8.19.0",
     "jest": "^29.6.3",
     "prettier": "2.8.8",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "^5.11.1",
     "react-test-renderer": "19.3.0",
     "typescript": "^6.0.3"
   },

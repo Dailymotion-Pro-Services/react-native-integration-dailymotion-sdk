@@ -19,3 +19,12 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+allprojects {
+    repositories {
+        maven {
+            name = "DailymotionMavenRelease"
+            url = uri("https://mvn.dailymotion.com/repository/releases/")
+        }
+    }
+}

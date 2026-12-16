@@ -1,676 +1,380 @@
-# Dailymotion SDK Integration with React Native
+# react-native-dailymotion-sdk
 
-## Android SDK Configuration
+> **Note:** this repo is named `react-native-integration-dailymotion-sdk` on
+> GitHub, but the published npm package is `react-native-dailymotion-sdk`
+> (no "integration"). Search/install using the npm name below.
 
-### Adding Dependencies and Repository Configuration
+React Native native UI component wrapping the Dailymotion Player SDK.
+Supports **Android** and **iOS** with New Architecture (Fabric interop / bridgeless).
 
-1. Open settings.gradle
+|              | Android                                  | iOS                               |
+| ------------ | ---------------------------------------- | --------------------------------- |
+| SDK          | Dailymotion Android SDK 2.1.1            | Dailymotion iOS SDK 1.4.11 (SPM)  |
+| Architecture | New Architecture (`newArchEnabled=true`) | New Architecture (Fabric interop) |
+| Min version  | API 21                                   | iOS 14.0                          |
 
-   Open the `settings.gradle` file in the root of your React Native project.
+---
 
-2. Add Dependency Resolution Management
+## Requirements
 
-   Add the following code at the top of your `settings.gradle` file:
+- React Native ≥ 0.76 (New Architecture) — compatible with RN 0.76–0.85+ including Expo SDK 50–54
+- Android: API 21+
+- iOS: 14.0+, Xcode 14+
 
-   ```java
-   dependencyResolutionManagement {
-       repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
-       repositories {
-           google()
-           mavenCentral()
-           maven {
-               name = "DailymotionMavenRelease"
-               url = "https://mvn.dailymotion.com/repository/releases/"
-           }
-       }
-   }
+---
 
-   // ... (other existing code)
-   ```
+## Installation
 
-3. Open build.gradle (app)
+### 1. Add the npm package
 
-   Open the `build.gradle` file in the app directory of your React Native project.
+```sh
+npm install react-native-dailymotion-sdk
+# or
+yarn add react-native-dailymotion-sdk
+```
 
-4. Add DailyMotion SDK Dependencies
+### 2. Configure native projects
 
-   Add the following lines to the dependencies section of your `build.gradle` file:
+Choose the setup path that matches your project:
 
-   ```
-   android {
-    // ... (other existing code)
+---
 
-    compileOptions {
-        // Required by the Dailymotion Player SDK 2.x
-        coreLibraryDesugaringEnabled true
-    }
+#### Option A — Expo (managed workflow or bare with `expo` installed)
 
-    dependencies {
-        // ... (other existing dependencies)
+Add the plugin to `app.json`:
 
-        implementation 'com.dailymotion.player.android:sdk:2.2.0'
-        implementation 'com.dailymotion.player.android:ads:2.2.0'
-        coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
-    }
-   }
+```json
+{
+  "expo": {
+    "plugins": ["react-native-dailymotion-sdk"]
+  }
+}
+```
 
-   ```
+Then run:
 
-5. Explanation
+```sh
+npx expo prebuild
+```
 
-   In the added code, we configured the dependency resolution management in `settings.gradle` to include the DailyMotion Maven repository. This allows your project to resolve dependencies from the specified Maven repository.
+The plugin automatically configures both platforms — no other manual steps required:
 
-   In the `build.gradle` file, we added the DailyMotion SDK dependencies to the `implementation` section. This includes the main SDK (`com.dailymotion.player.android:sdk:2.2.0`) and the ads module (`com.dailymotion.player.android:ads:2.2.0`). SDK 2.x also requires core library desugaring.
+- **Android**: injects the Dailymotion Maven repository into `android/build.gradle`
+- **iOS**: adds `DailymotionPlayerSDK` via Swift Package Manager to the app target and the `DailymotionPlayer` pod target
 
-   These steps are necessary for integrating the DailyMotion SDK into your React Native Android project.
+#### Plugin options
 
-### Registering the Package in MainApplication.java
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `iosSdkVersion` | `string` | `"1.4.11"` | Version of `player-sdk-ios` to pin via SPM |
 
-1. **Locate MainApplication.kt:** In your React Native project, navigate to the `android/app/src/main/java/com/yourAppName` directory. Inside this directory, you'll find the `MainApplication.java` file.
-2. **Add Import Statements:** At the top of the MainApplication.java file, import the necessary classes.
+```json
+["react-native-dailymotion-sdk", { "iosSdkVersion": "1.4.11" }]
+```
 
-   ```kotlin
-   // Replace 'yourpackage' with your actual package name
-   import com.yourpackage.DailymotionPlayer.DailymotionPlayerViewFactory;
-   ```
+---
 
-3. Register the package Inside the `getPackages()` method in `MainApplication.kt`, add an instance of your package to the list of packages.
+#### Option B — Bare React Native (no Expo)
 
-   ```java
-   override fun getPackages(): List<ReactPackage> =
-     PackageList(this).packages.apply {
-        add(DailymotionPlayerViewFactory())
-     }
-   ```
+##### Android
 
-   Ensure that you're using your actual package name in place of `yourpackage`. This registration allows React Native to access the functionality provided by your `DailymotionPlayerViewFactory`.
+Add the Dailymotion Maven repository to `android/build.gradle` (root-level `allprojects` block):
 
-### Adding FragmentManager in MainActivity
-
-1. Open MainActivity.kt
-
-   Open the `MainActivity.kt` file in your React Native Android project.
-
-2. Add FragmentManager Declaration
-
-   Add the following line at the top of your `MainActivity` class to declare `mSupportFragmentManager`:
-
-   ```kotlin
-   private var mSupportFragmentManager: FragmentManager? = null
-   ```
-
-   Your `MainActivity` class should look like this:
-
-   ```kotlin
-     package com.yourapp
-
-     import android.os.Bundle
-     import android.util.Log
-     import androidx.fragment.app.FragmentManager
-     import com.facebook.react.ReactActivity
-     import com.facebook.react.ReactActivityDelegate
-     import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
-     import com.facebook.react.defaults.DefaultReactActivityDelegate
-
-     class MainActivity : ReactActivity() {
-
-        private var mSupportFragmentManager: FragmentManager? = null
-
-        override fun getMainComponentName(): String = "ReactNativeDailymotionSDK"
-
-        override fun createReactActivityDelegate(): ReactActivityDelegate =
-           DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
-
-        override fun onCreate(savedInstanceState: Bundle?) {
-           super.onCreate(savedInstanceState)
-
-           mSupportFragmentManager = supportFragmentManager
+```gradle
+allprojects {
+    repositories {
+        maven {
+            name = "DailymotionMavenRelease"
+            url = uri("https://mvn.dailymotion.com/repository/releases/")
         }
-
-        fun getSupportFragmentManagerInstance(): FragmentManager? {
-           return mSupportFragmentManager
-        }
-     }
-   ```
-
-3. Save Changes
-
-   Save the changes to `MainActivity.kt`.
-
-4. Explanation
-
-   In the added code, we declare a `public static FragmentManager mSupportFragmentManager` variable in the `MainActivity` class. This variable is initialized in the `onCreate` method, allowing you to access the `FragmentManager` from other parts of your application.
-
-   This modification is necessary for enabling fullscreen capability in the DailyMotion SDK, as it relies on the `FragmentManager` provided by the hosting activity.
-
-### Adding a layout
-
-Create or update the `activity_main.xml` file in the `res/layout` directory. This file will define the layout for your the player.
-
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-
-<FrameLayout android:id="@+id/playerContainerView"
-    android:layout_width="match_parent"
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_height="match_parent">
-</FrameLayout>
-
-```
-
-navigate to the `android/app/src/main/java/com/yourAppName` directory, create directory called `DailymotionPlayer`. Inside this directory, create a class called `DailyPlayerPackage.kt`
-
-```kotlin
-package com.yourapp.DailymotionPlayer
-
-import android.view.View
-import com.facebook.react.ReactPackage
-import com.facebook.react.bridge.NativeModule
-import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.uimanager.ReactShadowNode
-import com.facebook.react.uimanager.ViewManager
-
-class DailymotionPlayerViewFactory: ReactPackage {
-    override fun createViewManagers(reactContext: ReactApplicationContext): MutableList<ViewManager<out View, out ReactShadowNode<*>>> {
-        return mutableListOf(
-            DailymotionPlayerController()
-        )
-    }
-
-    override fun createNativeModules(
-        reactContext: ReactApplicationContext
-    ): MutableList<NativeModule> = ArrayList()
-}
-```
-
-after that, create class called `DailymotionPlayerController.java`:
-
-```java
-package com.dailymotionplayerintegration.DailymotionPlayer;
-
-import android.widget.FrameLayout;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import com.facebook.react.uimanager.SimpleViewManager;
-import com.facebook.react.uimanager.ThemedReactContext;
-import com.facebook.react.uimanager.annotations.ReactProp;
-
-class DailymotionPlayerController extends SimpleViewManager<FrameLayout> {
-
-    @NonNull
-    @Override
-    public String getName() {
-        return "DailymotionPlayerNative";
-    }
-
-    @Override
-    protected FrameLayout createViewInstance(@NonNull ThemedReactContext reactContext) {
-        return new DailymotionPlayerNativeView(reactContext);
-    }
-
-    @ReactProp(name = "videoId")
-    public void setPropVideoId(DailymotionPlayerNativeView view, @Nullable String param) {
-        view.setVideoId(param);
-    }
-
-    @ReactProp(name = "playerId")
-    public void setPlayerId(DailymotionPlayerNativeView view, @Nullable String param) {
-        view.setPlayerId(param);
     }
 }
 ```
 
-The last file that we need to create is `DailymotionPlayerNativeView.kt`:
+> `dependencyResolutionManagement` in `settings.gradle` does **not** work — RN's Gradle plugin overrides it. Use `allprojects` instead.
 
-```kotlin
-package com.reactnativedailymotionsdk.DailymotionPlayer
+##### iOS
 
-import android.content.Context
-import android.util.Log
-import android.view.View
-import android.widget.FrameLayout
-import androidx.fragment.app.DialogFragment
-import com.dailymotion.player.android.sdk.Dailymotion
-import com.dailymotion.player.android.sdk.PlayerView
-import com.dailymotion.player.android.sdk.listeners.PlayerListener
-import com.dailymotion.player.android.sdk.webview.error.PlayerError
-import com.reactnativedailymotionsdk.MainActivity
-import com.reactnativedailymotionsdk.R
-import com.facebook.react.bridge.ReactContext
-import com.facebook.react.uimanager.ThemedReactContext
+**Step 1 — Install pods:**
 
-class DailymotionPlayerNativeView(context: ThemedReactContext?) : FrameLayout(context!!) {
-
-    private var playerId: String = ""
-    private var videoId: String = ""
-    private var dmPlayer: PlayerView? = null
-
-    private fun getReactContext(): ReactContext? {
-        return context as ReactContext
-    }
-
-    init {
-        inflate(getReactContext(), R.layout.activity_main, this)
-    }
-
-    override fun requestLayout() {
-        super.requestLayout()
-
-        // This view relies on a measure + layout pass happening after it calls requestLayout().
-        // https://github.com/facebook/react-native/issues/4990#issuecomment-180415510
-        // https://stackoverflow.com/questions/39836356/react-native-resize-custom-ui-component
-        post(measureAndLayout)
-    }
-
-    private val measureAndLayout = Runnable {
-        measure(
-                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
-        )
-        this.layout(left, top, right, bottom)
-    }
-
-    private fun loadThePlayer(): Any {
-        val currentActivity = getReactContext()?.currentActivity
-
-        if (currentActivity != null) {
-
-            // Create and configure the Dailymotion PlayerView
-            val playerView = PlayerView(getReactContext()!!)
-
-            val playerContainerView = findViewById<View>(R.id.playerContainerView) as FrameLayout
-
-            if (playerContainerView.layoutParams != null) {
-                playerView.layoutParams = playerContainerView.layoutParams
-            } else {
-                Log.e("--DailymotionPlayer--", "No playerContainerView found")
-            }
-
-            return createDailymotionPlayer(
-                    context,
-                    playerId = playerId!!,
-                    playerContainerView = playerContainerView
-            )
-        }
-        Log.e("--DailymotionPlayer--", "Container null")
-
-        return View(context) as PlayerView
-    }
-
-    fun createDailymotionPlayer(
-            context: Context,
-            playerId: String,
-            playerContainerView: FrameLayout
-    ) {
-
-        Log.d("--DailymotionPlayer--", "createDailymotionPlayer")
-
-        Dailymotion.createPlayer(
-                context,
-                playerId = playerId,
-                playerSetupListener =
-                object : Dailymotion.PlayerSetupListener {
-                    override fun onPlayerSetupFailed(error: PlayerError) {
-                        Log.e(
-                                "--DailymotionPlayer--",
-                                "Error while creating Dailymotion player: ${error.message}"
-                        )
-                    }
-
-                    override fun onPlayerSetupSuccess(player: PlayerView) {
-                        val lp = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
-                        dmPlayer = player
-                        playerContainerView.addView(dmPlayer, lp)
-
-                        Log.d(
-                                "--DailymotionPlayer--",
-                                "Added Dailymotion player ${dmPlayer} to view hierarchy"
-                        )
-                        runTheVideo()
-                    }
-                },
-                playerListener =
-                object : PlayerListener {
-                    override fun onFullscreenRequested(playerDialogFragment: DialogFragment) {
-                        super.onFullscreenRequested(playerDialogFragment)
-                        val currentActivity = getReactContext()?.currentActivity
-                        if (currentActivity is MainActivity) {
-                            currentActivity.getSupportFragmentManagerInstance()?.let {
-                                playerDialogFragment.show(it, "dmPlayerFullscreenFragment")
-                            }
-                        }
-                    }
-
-                }
-        )
-    }
-
-    fun setVideoId(videoId: String) {
-        this.videoId = videoId
-        Log.d("--DailymotionPlayer--", "Set video id ${this.videoId}")
-    }
-
-    fun setPlayerId(playerId: String) {
-        this.playerId = playerId
-        Log.d("--DailymotionPlayer--", "Set player id ${this.playerId}")
-        loadThePlayer()
-    }
-
-    fun runTheVideo() {
-        dmPlayer!!.loadContent(videoId=videoId)
-    }
-}
+```sh
+cd ios && pod install
 ```
 
-## iOS SDK Configuration
+**Step 2 — Add DailymotionPlayerSDK via Swift Package Manager:**
 
-### Install Dailymotion iOS SDK
+The iOS SDK is distributed via SPM only. Open your workspace in Xcode:
 
-1. Open `/ios/YourProject.xcworkspace` in Xcode.
-2. Install DailymotionSDK in your project [https://github.com/dailymotion/player-sdk-ios](https://github.com/dailymotion/player-sdk-ios)
-
-### **Create DailymotionPlayer Folder:**
-
-Create a new folder named `DailymotionPlayer` in your ReactNative iOS project's directory. Inside this folder we will create 4 files, by using right click on the folder
-
-1. `DailymotionPlayerViewFactory.swift`
-2. `DailymotionPlayerViewFactory.m`
-3. `DailymotionPlayerNativeView.swift`
-
-![Create DailymotionPlayer Folder](./docs/Untitled.png)
-
-When you create a Swift file there will be popup open, then hit the button `Create bridging header` . We have to create this file because, we are going to write our iOS native module in with **swift**, but the entire application was built on `Objective C` , This bridging header file will help us on maintain the communication between `Swift and Objective C`
-
-Open `YourAppName-Bridging-Header.h` file, add below line into it and save the file
-
-```kotlin
-//
-//  Use this file to import your target's public headers that you would like to expose to Swift.
-//
-#import <React/RCTBridgeModule.h>
-#import <React/RCTViewManager.h>
+```sh
+open ios/YourApp.xcworkspace
 ```
 
-### Open DailymotionPlayerViewFactory.swift
+Then:
 
-Copy and paste the following code into the file
+1. **File → Add Package Dependencies...**
+2. Enter URL: `https://github.com/dailymotion/player-sdk-ios`
+3. When prompted for targets, add `DailymotionPlayerSDK` to **two targets**:
+   - Your app target (e.g. `YourApp`)
+   - The **`DailymotionPlayer`** pod target (found under the `Pods` project in the left sidebar)
 
-```kotlin
-import Foundation
-import SwiftUI
+> Adding to the `DailymotionPlayer` pod target is required because the Swift source files are compiled as part of the pod, not the host app.
 
-@objc(DailymotionPlayerNative)
-class DailymotionPlayerViewFactory: RCTViewManager {
+**Step 3 — Build:**
 
-  override static func requiresMainQueueSetup() -> Bool {
-    return true
-  }
-
-  override func view() -> UIView! {
-    return DailymotionPlayerNativeView()
-  }
-
-}
+```sh
+npx react-native run-ios
 ```
 
-**Class Declaration:**
+---
 
-- `@objc(DailymotionPlayerNative)` is used to expose the class to Objective-C, which is necessary for React Native to recognize it.
-- `DailymotionPlayerViewFactory` inherits from `RCTViewManager`, a base class provided by React Native to manage native views.
-
-**Method Overrides:**
-
-- `requiresMainQueueSetup` returns `true`, indicating that the view should be set up on the main queue.
-- `view` method returns an instance of `DailymotionPlayerNativeView`, which would be the custom view that handles the Dailymotion player.
-
-### Create `DailymotionPlayerNativeView`
-
-1. Add the following code:
-
-```swift
-
-import Foundation
-import UIKit
-import DailymotionPlayerSDK
-import SwiftUI
-
-@objc(DailymotionPlayerNativeView)
-class DailymotionPlayerNativeView:  UIView, DMVideoDelegate, DMAdDelegate {
-  weak var parentViewController: UIViewController?
-
-  var playerView: DMPlayerView?
-
-  @objc var status = false {
-    didSet {
-      updateViewIfNeeded()
-    }
-  }
-
-  @objc var videoId = "" {
-    didSet {
-      updateViewIfNeeded()
-    }
-  }
-
-  @objc var playerId = "" {
-    didSet {
-      updateViewIfNeeded()
-    }
-  }
-
-
-  @objc var onClick: RCTBubblingEventBlock?
-
-  override init(frame: CGRect) {
-    super.init(frame: frame)
-    Task {
-      await initPlayer()
-    }
-  }
-
-  required init?(coder aDecoder: NSCoder) {
-    super.init(coder: aDecoder)
-  }
-
-
-
-  func initPlayer(with parameters: DMPlayerParameters? = nil) async {
-    do {
-      let playerView = try await Dailymotion.createPlayer(playerId: playerId, videoId: videoId, playerParameters: (parameters ?? DMPlayerParameters(defaultFullscreenOrientation: .portrait))!, playerDelegate: self, videoDelegate: self, adDelegate: self, logLevels: [.all])
-      addPlayerView(playerView: playerView)
-    } catch {
-      handlePlayerError(error: error)
-    }
-  }
-
-
-  private func addPlayerView(playerView: DMPlayerView) {
-    self.playerView = playerView
-
-    /**
-     Add [player wrapper] as a subview of a parent
-     */
-    self.addSubview(playerView)
-
-    let constraints = [
-      playerView.topAnchor.constraint(equalTo: self.topAnchor),
-      playerView.leadingAnchor.constraint(equalTo:self.leadingAnchor),
-      playerView.widthAnchor.constraint(equalToConstant: self.bounds.size.width),
-      playerView.heightAnchor.constraint(equalToConstant: self.bounds.size.height),
-    ]
-
-    NSLayoutConstraint.activate(constraints)
-    print("--Player view added", self.playerView!)
-  }
-
-  private func updateViewIfNeeded() {
-    // Ensure both videoId and playerId are present before calling setupView
-    if !videoId.isEmpty && !playerId.isEmpty {
-      Task {
-        await initPlayer()
-      }
-    }
-  }
-
-  func play() {
-    self.playerView?.play()
-  }
-
-  func pause() {
-    self.playerView?.pause()
-  }
-
-  func load(videoId: String) {
-    self.playerView?.loadContent(videoId: videoId)
-  }
-
-
-  func handlePlayerError(error: Error) {
-    switch(error) {
-    case PlayerError.advertisingModuleMissing :
-      break;
-    case PlayerError.stateNotAvailable :
-      break;
-    case PlayerError.underlyingRemoteError(error: let error):
-      let error = error as NSError
-      if let errDescription = error.userInfo[NSLocalizedDescriptionKey],
-         let errCode = error.userInfo[NSLocalizedFailureReasonErrorKey],
-         let recovery = error.userInfo[NSLocalizedRecoverySuggestionErrorKey] {
-        print("Player Error : Description: \(errDescription), Code: \(errCode), Recovery : \(recovery) ")
-
-      } else {
-        print("Player Error : \(error)")
-      }
-      break
-    case PlayerError.requestTimedOut:
-      print(error.localizedDescription)
-      break
-    case PlayerError.unexpected:
-      print(error.localizedDescription)
-      break
-    case PlayerError.internetNotConnected:
-      print(error.localizedDescription)
-      break
-    case PlayerError.playerIdNotFound:
-      print(error.localizedDescription)
-      break
-    case PlayerError.otherPlayerRequestError:
-      print(error.localizedDescription)
-      break
-    default:
-      print(error.localizedDescription)
-      break
-    }
-  }
-
-
-}
-
-
-extension DailymotionPlayerNativeView: DMPlayerDelegate {
-  func player(_ player: DailymotionPlayerSDK.DMPlayerView, openUrl url: URL) {
-
-  }
-
-  func playerDidRequestFullscreen(_ player: DMPlayerView) {
-      player.notifyFullscreenChanged()
-  }
-
-  func playerDidExitFullScreen(_ player: DMPlayerView) {
-      player.notifyFullscreenChanged()
-  }
-
-  func playerWillPresentFullscreenViewController(_ player: DMPlayerView) -> UIViewController? {
-    guard let viewController = self.findViewController() else {
-      fatalError("No parent view controller found in the view hierarchy.")
-    }
-    return viewController
-  }
-
-  func playerWillPresentAdInParentViewController(_ player: DMPlayerView) -> UIViewController {
-    guard let viewController = self.findViewController() else {
-      fatalError("No parent view controller found in the view hierarchy.")
-    }
-    return viewController
-  }
-
-  func player(_ player: DMPlayerView, didChangePresentationMode presentationMode: DMPlayerView.PresentationMode) {
-    print("--playerDidChangePresentationMode", player.isFullscreen)
-  }
-
-  func player(_ player: DMPlayerView, didChangeVideo changedVideoEvent: PlayerVideoChangeEvent) {
-    print( "--playerDidChangeVideo")
-  }
-
-  func player(_ player: DMPlayerView, didChangeVolume volume: Double, _ muted: Bool) {
-    print( "--playerDidChangeVolume")
-  }
-
-  func playerDidCriticalPathReady(_ player: DMPlayerView) {
-    print( "--playerDidCriticalPathReady")
-  }
-
-  func player(_ player: DMPlayerView, didReceivePlaybackPermission playbackPermission: PlayerPlaybackPermission) {
-    print( "--playerDidReceivePlaybackPermission")
-  }
-
-
-  func player(_ player: DMPlayerView, didChangeScaleMode scaleMode: String) {
-    print( "--playerDidChangeScaleMode")
-  }
-
-  func findViewController() -> UIViewController? {
-      var responder: UIResponder? = self
-      while let currentResponder = responder {
-          if let viewController = currentResponder as? UIViewController {
-              return viewController
-          }
-          responder = currentResponder.next
-      }
-      return nil
-  }
-}
-```
-
-- **Imports:**
-  - `Foundation`, `UIKit`, `DailymotionPlayerSDK`, and `SwiftUI` provide necessary functionalities for the class.
-- **Class Declaration:**
-  - `DailymotionPlayerNativeView` inherits from `UIView` and manages the Dailymotion player view.
-- **Properties:**
-  - `parentViewController` manages the view controller for DailymotionPlayerSDK.
-  - `status`, `videoId`, and `playerId` are properties that update the view when changed.
-- **Initialization:**
-  - The `init(frame:)` and `init?(coder:)` methods initialize the view and call `initPlayer()`.
-- **Methods:**
-  - `initPlayer()` sets up the Dailymotion player.
-  - `updateViewIfNeeded()` ensures the player is updated only when both `videoId` and `playerId` are present.
-
-## Using DailyMotionPlayer Package in React Native
-
-In your React Native code, import the Native Module using `requireNativeComponent` and use it in your component.
-
-```jsx
-import {HostComponent, ViewStyle, requireNativeComponent} from 'react-native';
-
-const DailyMotionPlayer: HostComponent<{
-  videoId: string,
-  playerId: string,
-  style?: ViewStyle,
-}> = requireNativeComponent('DailymotionPlayerNative');
-
-export default DailyMotionPlayer;
-```
-
-in `App.tsx`, you can call the component
+## Usage
 
 ```tsx
-<DailyMotionPlayer
-  playerId="x9uwg"
-  videoId="x8pbfnm"
-  style={{
-    height: 300,
-    backgroundColor: 'black',
-  }}
-/>
+import { useRef } from 'react';
+import { View, StyleSheet } from 'react-native';
+import DailymotionPlayerView, {
+  DailymotionPlayerRef,
+} from 'react-native-dailymotion-sdk';
+
+export default function MyScreen() {
+  const playerRef = useRef<DailymotionPlayerRef>(null);
+
+  return (
+    <View style={styles.container}>
+      <DailymotionPlayerView
+        playerRef={playerRef}
+        playerId="x1kfiw"
+        videoId="x6idkj5"
+        style={styles.player}
+        onEvent={e => console.log(e.event, e)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  player: { width: '100%', aspectRatio: 16 / 9 },
+});
 ```
+
+### Imperative controls
+
+```tsx
+// Playback
+playerRef.current?.play();
+playerRef.current?.pause();
+playerRef.current?.setMute(true);
+playerRef.current?.seekTo(30); // seconds
+
+// Quality & display
+playerRef.current?.setQuality('720'); // '240'|'480'|'720'|'1080'|'default'
+playerRef.current?.setScaleMode('fit'); // 'fit'|'fill'|'fillLeft'|'fillRight'|'fillTop'|'fillBottom'
+playerRef.current?.setPlaybackSpeed(1.5); // 0.25|0.5|0.75|1|1.25|1.5|1.75|2
+playerRef.current?.setSubtitles('en');
+playerRef.current?.setFullscreen(true, 'landscapeLeft'); // 'landscapeLeft'|'landscapeRight'|'portrait'|'upsideDown'
+
+// Content
+playerRef.current?.loadContent('videoId', 'playlistId?', 0 /* startTime */);
+playerRef.current?.destroy();
+```
+
+### Sticky / Floating Player
+
+A separate, opt-in example at [`examples/StickyPlayerDemo.tsx`](examples/StickyPlayerDemo.tsx) shows a production-ready sticky player that switches between inline (full-width, scrolls with content) and floating PiP modes. It's not wired into the main demo app (`App.tsx`), since it needs the two extra dependencies below — swap it in as your app entry to try it.
+
+**Key features:**
+
+- Toggle between inline and sticky modes via button
+- Drag player anywhere on screen when sticky
+- Resize via bottom-right corner handle
+- Single player instance (never unmounts during transitions)
+- Smooth GPU-accelerated scroll performance
+- Playback continues uninterrupted across mode switches
+
+**Requirements:**
+
+- [`react-native-gesture-handler`](https://docs.swmansion.com/react-native-gesture-handler/) ≥ 2.0
+- [`react-native-reanimated`](https://docs.swmansion.com/react-native-reanimated/) ≥ 3.0
+
+```sh
+npm install react-native-gesture-handler react-native-reanimated
+```
+
+**Architecture:**
+
+```tsx
+// Single DailymotionPlayerView, always mounted as absolute overlay
+<View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+  <GestureDetector gesture={pan}>
+    <Animated.View style={playerAnimatedStyle}>
+      <DailymotionPlayerView ... />
+    </Animated.View>
+  </GestureDetector>
+</View>
+
+// Animated style switches between modes:
+const playerAnimatedStyle = useAnimatedStyle(() => {
+  if (inlineMode) {
+    return {
+      top: 0,
+      left: 0,
+      width: screenWidth,
+      transform: [{ translateY: -scrollY.value }],  // Follows scroll
+    };
+  }
+  return {
+    transform: [{ translateX: x }, { translateY: y }],  // Draggable
+    width: stickyWidth,
+  };
+});
+```
+
+Player positioned via `transform` (GPU-accelerated) instead of layout props for smooth 60fps scroll.
+
+> Full implementation with gesture handlers, resize logic, and mode switching available in `examples/StickyPlayerDemo.tsx`.
+
+---
+
+## Props
+
+| Prop               | Type                        | Required | Description                              |
+| ------------------ | --------------------------- | -------- | ---------------------------------------- |
+| `playerId`         | `string`                    | Yes      | Player ID from the Dailymotion dashboard |
+| `videoId`          | `string`                    | Yes      | Video ID to load                         |
+| `playlistId`       | `string`                    | No       | Playlist ID                              |
+| `playerParameters` | `PlayerParameters`          | No       | Initial player configuration (see below) |
+| `onEvent`          | `(e: PlayerEvent) => void`  | No       | Unified event callback                   |
+| `style`            | `StyleProp<ViewStyle>`      | No       | Standard RN style                        |
+| `playerRef`        | `Ref<DailymotionPlayerRef>` | No       | Imperative handle                        |
+
+### `playerParameters`
+
+```ts
+interface PlayerParameters {
+  startTime?: number; // seconds
+  mute?: boolean;
+  loop?: boolean;
+  scaleMode?:
+    | 'fit'
+    | 'fill'
+    | 'fillLeft'
+    | 'fillRight'
+    | 'fillTop'
+    | 'fillBottom';
+  allowAAID?: boolean; // Android — advertising ID
+  allowIDFA?: boolean; // iOS — advertising ID
+  defaultFullscreenOrientation?:
+    | 'landscapeLeft'
+    | 'landscapeRight'
+    | 'portrait'
+    | 'upsideDown';
+  customConfig?: { [key: string]: string };
+}
+```
+
+---
+
+## Events
+
+All events fire through the single `onEvent` callback. `e.event` is the event name.
+
+### Player events
+
+| Event                                | Extra fields      |
+| ------------------------------------ | ----------------- |
+| `playerDidStart`                     | —                 |
+| `playerDidEnd`                       | —                 |
+| `playerDidCriticalPathReady`         | —                 |
+| `playerDidChangeVideo`               | `videoId`         |
+| `playerDidChangeVolume`              | `volume`, `muted` |
+| `playerDidChangeControls`            | `isVisible`       |
+| `playerDidChangeScaleMode`           | `scaleMode`       |
+| `playerDidChangePresentationMode`    | —                 |
+| `playerDidReceivePlaybackPermission` | —                 |
+| `playerDidFailWithError`             | `error`           |
+| `playerOpenUrl`                      | `url`             |
+
+### Video events
+
+| Event                          | Extra fields    |
+| ------------------------------ | --------------- |
+| `videoDidStart`                | —               |
+| `videoDidEnd`                  | —               |
+| `videoDidPlay`                 | —               |
+| `videoDidPause`                | —               |
+| `videoIsPlaying`               | —               |
+| `videoIsBuffering`             | —               |
+| `videoDidChangeTime`           | `time`          |
+| `videoDidChangeDuration`       | `duration`      |
+| `videoDidChangeQuality`        | `quality`       |
+| `videoDidReceiveQualitiesList` | `qualities`     |
+| `videoDidChangeSubtitles`      | `subtitles`     |
+| `videoDidReceiveSubtitlesList` | `subtitlesList` |
+| `videoDidSeekStart`            | `time`          |
+| `videoDidSeekEnd`              | —               |
+| `videoIsInProgress`            | `progressTime`  |
+
+### Ad events
+
+| Event                    | Extra fields       |
+| ------------------------ | ------------------ |
+| `adDidStart`             | `type`, `position` |
+| `adDidEnd`               | —                  |
+| `adDidPlay`              | —                  |
+| `adDidPause`             | —                  |
+| `adDidImpression`        | —                  |
+| `adDidClick`             | —                  |
+| `adDidLoaded`            | —                  |
+| `adDidChangeTime`        | `time`             |
+| `adDidChangeDuration`    | `duration`         |
+| `adDidReceiveCompanions` | —                  |
+
+---
+
+## Notes
+
+- **Physical device required** — videos time out on emulators/simulators due to network restrictions from the Dailymotion CDN.
+- Player IDs are created in the [Dailymotion Partner HQ](https://www.dailymotion.com/partner/x3k4d2/embed/players).
+- `destroy()` fully tears down the SDK player instance. Re-mounting the component or calling `loadContent()` after `destroy()` will not work — unmount and remount the component instead.
+
+---
+
+## Demo app
+
+The repository includes a demo app at `App.tsx`. To run it:
+
+```sh
+npm install
+
+# Android
+npx react-native run-android
+
+# iOS (after pod install + SPM setup above)
+npx react-native run-ios
+```
+
+**Demo features:**
+
+- Inline player (scrolls with content)
+- All playback controls (play/pause/seek/speed/quality)
+- Fullscreen support with orientation control
+- Event logging
+- Video switching
+
+For the sticky/floating PiP mode with drag & resize, see [`examples/StickyPlayerDemo.tsx`](examples/StickyPlayerDemo.tsx) (requires `react-native-reanimated` + `react-native-gesture-handler`, see above).
+
+Demo credentials:
+
+```ts
+const PLAYER_ID = 'x1kfiw';
+const VIDEO_ID = 'x6idkj5';
+```
+
+---
+
+## References
+
+- [Dailymotion Android SDK docs](https://developers.dailymotion.com/docs/getting-started-with-the-android-sdk)
+- [Dailymotion iOS SDK docs](https://developers.dailymotion.com/docs/getting-started-with-the-ios-sdk)
+- [Dailymotion iOS SDK — GitHub](https://github.com/dailymotion/player-sdk-ios)

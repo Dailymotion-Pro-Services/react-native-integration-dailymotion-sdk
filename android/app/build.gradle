@@ -8,14 +8,14 @@ apply plugin: "com.facebook.react"
  */
 react {
     /* Folders */
-    //   The root of your project, i.e. where "package.json" lives. Default is '..'
-    // root = file("../")
-    //   The folder where the react-native NPM package is. Default is ../node_modules/react-native
-    // reactNativeDir = file("../node_modules/react-native")
-    //   The folder where the react-native Codegen package is. Default is ../node_modules/@react-native/codegen
-    // codegenDir = file("../node_modules/@react-native/codegen")
-    //   The cli.js file which is the React Native CLI entrypoint. Default is ../node_modules/react-native/cli.js
-    // cliFile = file("../node_modules/react-native/cli.js")
+    //   The root of your project, i.e. where "package.json" lives. Default is '../..'
+    // root = file("../../")
+    //   The folder where the react-native NPM package is. Default is ../../node_modules/react-native
+    // reactNativeDir = file("../../node_modules/react-native")
+    //   The folder where the react-native Codegen package is. Default is ../../node_modules/@react-native/codegen
+    // codegenDir = file("../../node_modules/@react-native/codegen")
+    //   The cli.js file which is the React Native CLI entrypoint. Default is ../../node_modules/react-native/cli.js
+    // cliFile = file("../../node_modules/react-native/cli.js")
 
     /* Variants */
     //   The list of variants to that are debuggable. For those we're going to
@@ -77,16 +77,17 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.reactnativedailymotionsdk"
+    namespace "com.newreactnativedailymotionsdk"
     defaultConfig {
-        applicationId "com.reactnativedailymotionsdk"
+        applicationId "com.newreactnativedailymotionsdk"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
     }
     compileOptions {
-        // Required by the Dailymotion Player SDK 2.x and Google IMA SDK
+        // Required because :dailymotionplayer enables core library desugaring
+        // (Dailymotion Player SDK 2.x and Google IMA SDK).
         coreLibraryDesugaringEnabled true
     }
     signingConfigs {
@@ -114,8 +115,7 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
-    implementation 'com.dailymotion.player.android:sdk:2.2.0'
-    implementation 'com.dailymotion.player.android:ads:2.2.0'
+    implementation project(':dailymotionplayer')
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
     if (hermesEnabled.toBoolean()) {

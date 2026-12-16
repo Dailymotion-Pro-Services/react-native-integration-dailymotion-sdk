@@ -1,0 +1,15 @@
+{
+  "originHash" : "858ed363b5e7b8387f34bb4d4f41b42e1ca8ac1de38aa839572d04e282f30610",
+  "pins" : [
+    {
+      "identity" : "player-sdk-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/dailymotion/player-sdk-ios",
+      "state" : {
+        "revision" : "9b655d80140762e4a07204addb0fcef7fc5f9700",
+        "version" : "1.6.0"
+      }
+    }
+  ],
+  "version" : 3
+}

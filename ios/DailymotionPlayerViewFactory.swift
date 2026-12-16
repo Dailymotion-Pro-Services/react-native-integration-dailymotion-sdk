@@ -1,16 +1,8 @@
 import Foundation
-import SwiftUI
 
 @objc(DailymotionPlayerNative)
 class DailymotionPlayerViewFactory: RCTViewManager {
 
-  // Injected by React Native; resolves views on both the New Architecture and the legacy bridge.
-  private var _viewRegistry_DEPRECATED: RCTViewRegistry!
-  @objc override var viewRegistry_DEPRECATED: RCTViewRegistry! {
-    get { _viewRegistry_DEPRECATED }
-    set { _viewRegistry_DEPRECATED = newValue }
-  }
-  
   override static func requiresMainQueueSetup() -> Bool {
     return true
   }
@@ -19,35 +11,14 @@ class DailymotionPlayerViewFactory: RCTViewManager {
     return DailymotionPlayerNativeView()
   }
 
-  func dispatchToView(
-    reactTag: NSNumber,
-    methodName: String,
-    argument: Any?
-  ) {
+  // Uses static view registry — bridge.uiManager is unavailable in New Architecture (Fabric interop).
+  func dispatchToView(reactTag: NSNumber, methodName: String, argument: Any?) {
     DispatchQueue.main.async {
-      guard let rawView = self.viewRegistry_DEPRECATED?.view(forReactTag: reactTag) else {
-        print("Error: View not found")
+      guard let view = DailymotionPlayerNativeView.viewRegistry[reactTag] else {
+        print("[DM] View not found for reactTag \(reactTag)")
         return
       }
-      // Under Fabric, a legacy (non-codegen) component is hosted inside an
-      // RCTLegacyViewManagerInteropComponentView wrapper; the registry returns that
-      // wrapper, not our view, so unwrap it via paperView() before invoking commands.
-      // Called dynamically (rather than importing the ObjC header into the Swift
-      // bridging header) since that header pulls in Fabric C++ dependencies that
-      // don't resolve through the bridging-header module map.
-      let paperViewSelector = Selector(("paperView"))
-      let view: UIView
-      if rawView.responds(to: paperViewSelector),
-         let unwrapped = rawView.perform(paperViewSelector)?.takeUnretainedValue() as? UIView {
-        view = unwrapped
-      } else {
-        view = rawView
-      }
-      if let view = view as? DailymotionPlayerNativeView {
-        view.invokeMethod(methodName, with: argument)
-      } else {
-        print("Error: View not found")
-      }
+      view.invokeMethod(methodName, with: argument)
     }
   }
 
@@ -85,8 +56,8 @@ class DailymotionPlayerViewFactory: RCTViewManager {
 
   @objc func setFullscreen(_ reactTag: NSNumber, fullscreen: Bool, orientation: String?) {
     dispatchToView(reactTag: reactTag, methodName: "setFullscreen", argument: [
-        "fullscreen": fullscreen,
-        "orientation": orientation ?? "portrait"
+      "fullscreen": fullscreen,
+      "orientation": orientation ?? "portrait",
     ])
   }
 
@@ -96,5 +67,9 @@ class DailymotionPlayerViewFactory: RCTViewManager {
 
   @objc func setPlaybackSpeed(_ reactTag: NSNumber, speed: Double) {
     dispatchToView(reactTag: reactTag, methodName: "setPlaybackSpeed", argument: speed)
+  }
+
+  @objc func destroy(_ reactTag: NSNumber) {
+    dispatchToView(reactTag: reactTag, methodName: "destroy", argument: nil)
   }
 }

@@ -1,6 +1,8 @@
 PODS:
   - boost (1.84.0):
     - ReactNativeDependencies
+  - DailymotionPlayer (1.0.4):
+    - React-Core
   - DoubleConversion (1.1.6):
     - ReactNativeDependencies
   - fast_float (8.0.0):
@@ -1814,55 +1816,6 @@ PODS:
     - React-utils (= 0.88.2)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.88.2)
-  - RNScreens (4.31.0):
-    - hermes-engine
-    - RCTRequired
-    - RCTTypeSafety
-    - React-bridging
-    - React-Core
-    - React-Core-prebuilt
-    - React-cxxstableapi
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-RCTImage
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/core
-    - ReactNativeDependencies
-    - RNScreens/common (= 4.31.0)
-    - Yoga
-  - RNScreens/common (4.31.0):
-    - hermes-engine
-    - RCTRequired
-    - RCTTypeSafety
-    - React-bridging
-    - React-Core
-    - React-Core-prebuilt
-    - React-cxxstableapi
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-RCTImage
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/core
-    - ReactNativeDependencies
-    - Yoga
   - SocketRocket (0.7.1):
     - ReactNativeDependencies
   - Yoga (0.0.0):
@@ -1870,6 +1823,7 @@ PODS:
 
 DEPENDENCIES:
   - boost (from `build/rndeps-facades/boost`)
+  - DailymotionPlayer (from `..`)
   - DoubleConversion (from `build/rndeps-facades/DoubleConversion`)
   - fast_float (from `build/rndeps-facades/fast_float`)
   - FBLazyVector (from `build/rncore-facades/FBLazyVector`)
@@ -1955,13 +1909,14 @@ DEPENDENCIES:
   - ReactCodegen (from `build/generated/ios/ReactCodegen`)
   - ReactCommon/turbomodule/core (from `../node_modules/react-native/ReactCommon`)
   - ReactNativeDependencies (from `../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
-  - RNScreens (from `../node_modules/react-native-screens`)
   - SocketRocket (from `build/rndeps-facades/SocketRocket`)
   - Yoga (from `build/rncore-facades/Yoga`)
 
 EXTERNAL SOURCES:
   boost:
     :path: build/rndeps-facades/boost
+  DailymotionPlayer:
+    :path: ".."
   DoubleConversion:
     :path: build/rndeps-facades/DoubleConversion
   fast_float:
@@ -2131,8 +2086,6 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon"
   ReactNativeDependencies:
     :podspec: "../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec"
-  RNScreens:
-    :path: "../node_modules/react-native-screens"
   SocketRocket:
     :path: build/rndeps-facades/SocketRocket
   Yoga:
@@ -2140,6 +2093,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: 8502bfdc46e2804408af2e163049ece181009af4
+  DailymotionPlayer: 9fb84c8b3bb3cabb5c5fe4f09b2e907b684a7f6a
   DoubleConversion: 501a575c40c0b50c89685762dd3e415e6bb26fb0
   fast_float: 7c925d1cebf8328d4018d061f49377e9f887e3b4
   FBLazyVector: cda44267cd9e00fbd5ee24a235285661196430b9
@@ -2153,53 +2107,53 @@ SPEC CHECKSUMS:
   RCTSwiftUIWrapper: 49ac596f47e9f62946fc74a61bfcbf88e4a744a7
   RCTTypeSafety: b7db71768dc654cda920fe44a78119ba0f1cdd37
   React: 688ddd5d52db057ccf2f8151f951da6eb7314325
-  React-bridging: 9590dce2c5db3a46e1d2ef4f7a772cf152478db7
-  React-callinvoker: 1e57a7e0dcc8ade36ff27ee3ff04727b125c9ea8
+  React-bridging: 4eaf834aeec2aff7907d79346637eb53b0d88a60
+  React-callinvoker: c506d8d10d1da88688ce5a2e76f6fa24ac03dde8
   React-Core: aafb2efe85c8af5938a8f6f6ccbb215427f4bbda
   React-Core-prebuilt: c573bc5953104a416506046f252bf14302d72ee4
   React-CoreModules: b86cb48f13e41872d8ef4968882c4ebe4213ea55
   React-cxxreact: 07b393990f3c748de2826c5a7aa4c2e20bfab05f
-  React-cxxstableapi: dfa9a241719a12a942e3de256c5889d8080f2dad
-  React-debug: f6be68b1358955fbaac9459969aaf8a105561b5b
-  React-defaultsnativemodule: 3f1ab0a326b6fc9a917b8e21d3d70e3265bdc2d0
-  React-domnativemodule: 04215dda181ddc12bd39101bd4ec5302bb6e2d6c
-  React-Fabric: 880231f8f0f2c3f5ba6679ecc5dd36c16d8865c3
-  React-FabricComponents: 495d0ec7ebd09ce4e659150071247d18c19761ba
-  React-FabricImage: a990b19e8cfa8637e692c6c11acbe0dbab27e8f9
-  React-featureflags: a31c1d5f96205467cc7bb7cc8c46c93fa3e40579
-  React-featureflagsnativemodule: 894db1a14d103af83ac03ab5b4b8a6b74b286383
-  React-graphics: 225cf9d5666b6939b9f0932abaec6e1ed2f9c243
+  React-cxxstableapi: d853f691d3945c48777546c233c9cc4b26bff4dd
+  React-debug: 6047be288736e188befc4133605b25097c253b88
+  React-defaultsnativemodule: d61072e80725b2f2a141bf76466655cb00b633d6
+  React-domnativemodule: bfcafccd3bdd19a075bbf6b9abd623f98d119f7b
+  React-Fabric: c87ff923b66f97d6930289fad8faeb1d0c157701
+  React-FabricComponents: 1a5db9faf17d10385c26386aba08ff5f04e7e733
+  React-FabricImage: 198dcd889286998ea5edb2809dd50da2a1f11d56
+  React-featureflags: b328f2427074e58b9c6a25dedfc66b0d7eb75d85
+  React-featureflagsnativemodule: 178e360a2cd4260f26a89120c5d2168d72b15dc4
+  React-graphics: c2f92d64f1756e6ec9ffa777e71a868039fd9ac3
   React-hermes: 0e13338ff21ae1eb58871134725225e5fe90051b
-  React-idlecallbacksnativemodule: ed9b9f7e64d06b979c0bd0c254d78035a30c9d86
-  React-ImageManager: fec4aa6a59fc7d8f6a3cfb9b34b614fe24a54c38
-  React-intersectionobservernativemodule: 9e975890908899fc74968e896886d1be7d250bab
-  React-jserrorhandler: 6162cf17aa555b69ce4b5083fa3c59a09f520bee
+  React-idlecallbacksnativemodule: ff2b1b724428783c9e45287c10802e6e6f8d30c1
+  React-ImageManager: 22e4901e7c75ae016217edeff5281cc9197b00cc
+  React-intersectionobservernativemodule: d13893efdf1c4b567bd78639f1eaf48055ba6bcb
+  React-jserrorhandler: df9981f2b43fe31b03e07a9afc56c443fd29ff3f
   React-jsi: ebf00b57681043037148149a0ab2841e1b48f6bd
   React-jsiexecutor: ac9653714b43b1ad1b960c26a0c307101cece67b
-  React-jsinspector: df2763aeabc43d39333c15978e85367b61e637fc
-  React-jsinspectorcdp: 2ed8747a262165cb1c1a2a52019a62bc676e8b2f
-  React-jsinspectornetwork: ad4cc99119d4b81b085604a9f55a0fb938b510b4
-  React-jsinspectortracing: 8133fbbd77dc56cdc5d1720e20d302f9cb233d26
-  React-jsitooling: dcda3ab1bc6cf559c4cf538936253d33a6454424
-  React-jsitracing: 17f0ce7ca61945d4a21883c2f5c3da4d76cbc0cc
+  React-jsinspector: 95b6dd35044976d5cdf002dceadd9a73be6dfaf9
+  React-jsinspectorcdp: 7d64834361c46dcf56b4ed56088570e60285e8d9
+  React-jsinspectornetwork: 7eb2c30e49a196c850ba5f087ff07e4ea2956910
+  React-jsinspectortracing: a770878795bb4f5ef7576d9fafb7c714b6f51b8e
+  React-jsitooling: a17e1594ec2af48a9613e732653817b45521d560
+  React-jsitracing: 71cb93358bdc80b0b6935088566af965059e5d32
   React-logger: 1595ee9e345cb3977771e8e932275c1a309e0d38
-  React-Mapbuffer: 9f14be97a12171df5a010f80dca0ec938b6810de
-  React-microtasksnativemodule: 162da87808a2cce800906fa5702fd0d8b84d0709
-  React-mutationobservernativemodule: 0e396ac6f490ce6b5156aea73d4625e53e7280f0
-  react-native-safe-area-context: f54c903d3a8c8ddd602e85d4e5bcfe9944de85bc
+  React-Mapbuffer: 1774661aa8456a4238465c66c4bcc9056a801ded
+  React-microtasksnativemodule: f4a22f45bcc50620d8125ec65f6a9a5b5a64fe55
+  React-mutationobservernativemodule: 99d454b54ece6ce25325cd5b14fcf5c5fbc43ab4
+  react-native-safe-area-context: 56700b839169ce88ffcec68c40447916fe512462
   React-NativeModulesApple: 7e06f2afe67d07bb332be671993683e3265b67dc
-  React-networking: cb2a6089c1f1fdcf41c31f535b4a096cfd16a520
-  React-oscompat: 75cbb1ff72c7f0591f484c51e16914ccf2254dc0
+  React-networking: 2f67c1ac489f080355a0a16ce5f4312fd603152c
+  React-oscompat: 040a591fb237ed29ffe2fc09d01f901203c1f895
   React-perflogger: 74553f6f43f757402f57e94990930693ad9c0e31
-  React-performancecdpmetrics: 6e61cd0c311947320dea3d608e5e29d1742682d7
-  React-performancetimeline: 1ca6bf501181adf907c1b3d7fdf840754c6974b9
+  React-performancecdpmetrics: fee70ddfa4886a319b5195fc70905c5278f200a8
+  React-performancetimeline: 826dd9717d18340c26a71e96704bb3b8c1d4eb62
   React-RCTActionSheet: 984c578ef476a518ef8727f18091e6870c8062d7
   React-RCTAnimatedModuleProvider: 73517b3d23262a34295e9788c5803d3dff960124
   React-RCTAnimation: b2fd6fba42c41ef52766d1f3231e36ec0b65f801
   React-RCTAppDelegate: cab2bc1078339097e1712bbe7382ef2040b41ea6
   React-RCTBlob: fead0836d42f0f9e3436fbc42cb4c4c8dee7306a
   React-RCTFabric: 237b3fb12230e6a0d376b1a79a4ef00b56a587e8
-  React-RCTFBReactNativeSpec: b98f8cec682e95c45d2911bbe8c658c8cbe2a3c3
+  React-RCTFBReactNativeSpec: bd8cc36990a84bfd13d9f0d7addf1a86221c9181
   React-RCTImage: 0e1c36d45f990375f73a0f338a632d38c5648127
   React-RCTLinking: a4ab2f7a9487702014f1d1451b8bf9c44dcc17f0
   React-RCTNetwork: 9827fdb85e67bdb8155262a1cc1d87242edd7ef0
@@ -2207,27 +2161,26 @@ SPEC CHECKSUMS:
   React-RCTSettings: 2895976ee823c2289f8283e181941bfec091e28a
   React-RCTText: 600bfe4be9cbfc38a70275db4f49a8345f907409
   React-RCTVibration: f23cbb70135528347cc30160324f1db177bc8edd
-  React-rendererconsistency: fcdc26bb3bbd2a22fbb6667e87ddfc14a4a3fb72
-  React-renderercss: 4f183d5efd10a01d6827c952099d9317a1d45b6c
-  React-rendererdebug: 59cc743644924e1c216671a67b2945027877a811
-  React-resizeobservernativemodule: 807a4d54fae8f9cae293ba04b1d28f42cfbafa4f
-  React-RuntimeApple: 4827726169cc94ef4a566bba5010eea2a62e8065
-  React-RuntimeCore: 11d52633cc6c5bf8ee37a0a9eee0683f175e5f91
-  React-runtimeexecutor: 9dc7e9cf0a2d86e008a844f5b4583b28904ae808
-  React-RuntimeHermes: 8f1b89e1b18b35f4c3fb1345e148ba4e541dd7d3
-  React-runtimescheduler: c4346fc6f2e677f17514f758ae45ba4e9b9da842
-  React-timing: 970de97aa12a24a3e0e8299cdf2d5251643b0642
-  React-utils: f89caa5d3375da920da417534c865c5eb4fd00cd
-  React-viewtransitionnativemodule: 1ced7c6451c6e3b2bbc9a71311941092b4b7fc79
-  React-webperformancenativemodule: ec9461b54a18cf834b5404ae82780471dd23967c
+  React-rendererconsistency: 955ebadd42d757f5bd03632e47bdd7fc3ec3201a
+  React-renderercss: 49d5d5a68cd16acc06fba93a7c2cbca5c3905771
+  React-rendererdebug: 55d389d4235a259026766262adf4c8c295574360
+  React-resizeobservernativemodule: adae813a7f3d8eba212124c9ee074cb708186690
+  React-RuntimeApple: 584acc5c07634a98d72fb8e377537835b034c34a
+  React-RuntimeCore: 8a62e8a286e9ec56199245d9dc9503f7c8fd4d71
+  React-runtimeexecutor: 94fd95b731ce2a7c7b6fa383887301f4b5e9fa59
+  React-RuntimeHermes: 986274e9ba0263ffa0b717ca7c39119f86c1dc23
+  React-runtimescheduler: 282aa3bd172ff76cda502e309203e336d5076dd5
+  React-timing: 9fa4ef2ef5e00f3f1828fb25df9b597ff49bf49d
+  React-utils: 55a1a4c170683c8461ba94e722a8d1287ddea482
+  React-viewtransitionnativemodule: 99402d4ed83b8b0319d0df44a93df34eed743909
+  React-webperformancenativemodule: 7e6b002337a17d54830b244bbaf3849cdb0f12b2
   ReactAppDependencyProvider: 7ce424d45f37d24a33edcf95d25a616d45ad7f5a
-  ReactCodegen: 1ad233c13e911561fce8176990418ffbaaccd169
+  ReactCodegen: 3a270517fbd7d48dde6de23c0db7d61d2e2e516f
   ReactCommon: e82bb452445a5cd69894437db86bfa6730ea1e0a
   ReactNativeDependencies: fdca3950d3fa317e8fc97d7690e9385aacd44720
-  RNScreens: c9d086e2d5de6dfa9ab97e11218e044483c90ed6
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e
 
-PODFILE CHECKSUM: 74b8666f82377af2a0a92b0e8e6df3aceb7dcbd0
+PODFILE CHECKSUM: 5154657182d2e1bcfa692b593570043fb3fc8ab6
 
 COCOAPODS: 1.16.2
